@@ -98,7 +98,7 @@ Suited to mountains and forests. When attacked, soldiers are more likely to be w
 A formation for flat ground. When attacked, losses are more often wounds than deaths, lowering the death rate. Effective when posted where troops can recover, such as on a castle. Better suited to ranged fighting.
 
 @14030
-The only formation that can use "Joint Attack." Joint Attack is very powerful, so use it often when several units surround an enemy in a castle. High Bow Atk also helps at range.
+The only formation that can make a "Unison" attack. Unison is very powerful, so use it often when several units surround an enemy in a castle. High Bow Atk also helps at range.
 
 @14031
 A flat-ground formation that can "Charge." Its attack is among the highest of all, but its defense and archery defense are the lowest. Use it to defeat foes fast, at the cost of some losses.
