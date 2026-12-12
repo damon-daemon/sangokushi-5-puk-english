@@ -848,7 +848,7 @@ In battle, a critical hit sometimes deals twice the usual damage.\nIn the Cresce
 Circle has the highest Defense of all formations, and is not at a disadvantage from any direction, so it is best for defending castles.\nIn return, Attack and mobility are almost nil. It exists only for defense.\nBut with the new "Catapult" its bow attack leaps up. Use its long range against attackers for good effect.
 
 @52283
-Sending out even one officer who can use Crane Wing gives you an edge in war.\nThis is the only formation that can make a "Volley" attack.\nA Volley is made when several units surround an enemy, dealing great damage with little loss. Used well, even a hard castle falls easily.\nEven when you cannot Volley, its high bow attack is useful.
+Sending out even one officer who can use Crane Wing gives you an edge in war.\nThis is the only formation that can make a "Unison" attack.\nA Unison attack is made when several units surround an enemy, dealing great damage with little loss. Used well, even a hard castle falls easily.\nEven when you cannot use Unison, its high bow attack is useful.
 
 @52284
 Wild Geese is a formation for attacking enemies with bows.\nBow Atk and range are the highest, but attack in contact is nil.\nBest to place allies in a direct-attack formation in front and give covering fire from behind.
@@ -926,7 +926,7 @@ An officer with this skill can cheer all allied units on the field and raise the
 "Vines" is a special armor invented by southern tribes. Vines are soaked in special oil and woven into armor.\nIts toughness is astonishing. A unit led by an officer with Vines takes no damage from arrows, and its defense against normal attacks is very high too.\nBut the armor burns easily. "Fire" or "Flame" will finish it at once.
 
 @52309
-When surrounded by several enemies, their attacks combine and grow stronger, forcing a bad fight. Damage is heavy especially under a Volley.\nBut an officer with "Mighty" is not at a disadvantage when surrounded. Even under a Volley he takes only normal damage.\nNot flashy, but it may help when defending a city.
+When surrounded by several enemies, their attacks combine and grow stronger, forcing a bad fight. Damage is heavy especially under a Unison attack.\nBut an officer with "Mighty" is not at a disadvantage when surrounded. Even under a Unison attack he takes only normal damage.\nNot flashy, but it may help when defending a city.
 
 @52310
 An officer with "Calm" has an extremely low chance of falling to schemes like "Panic", "Feud" and "Mirage".\nSuch schemes are powerless against him.

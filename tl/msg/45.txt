@@ -428,7 +428,7 @@ Vines deflects enemy arrows, withstands attacks, and lets you move nimbly even o
 Vines is truly attractive, but do not forget its weakness to fire.
 
 @45001.144
-A simultaneous assault will probably cause you more trouble than expected. Only Mighty can counter it.
+A Unison attack will probably cause you more trouble than expected. Only Mighty can counter it.
 
 @45001.145
 Those more skilled in archery than ordinary men gain 1 range with Snipe.
