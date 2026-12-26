@@ -205,10 +205,10 @@ PROG:80012180	Rank none
 PROG:8001218c	Rank %4s
 PROG:80012198	Task --
 PROG:800121b0	Decide their fate.
-PROG:800121c4	Sorties %3d  #%d  Captures %3d  #%d
-PROG:800121e8	Wins %3d  #%d  Captured %3d  #%d
-PROG:8001220c	Losses %3d  #%d  Castles %3d  #%d
-PROG:80012230	Duels  %3d W  %3d L  %3d D
+PROG:800121c4	Sorties{col:64}%d{col:92}#%d{col:136}Captures{col:188}%d{col:216}#%d
+PROG:800121e8	Wins{col:64}%d{col:92}#%d{col:136}Captured{col:188}%d{col:216}#%d
+PROG:8001220c	Losses{col:64}%d{col:92}#%d{col:136}Castles{col:188}%d{col:216}#%d
+PROG:80012230	Duels{col:64}%d W{col:136}%d L{col:188}%d D
 PROG:80012254	Troops:%5u
 PROG:80012264	Wounded:%5u
 PROG:80012274	Stam:%3u
