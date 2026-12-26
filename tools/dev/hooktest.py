@@ -118,13 +118,13 @@ def main():
     keys = list(pairs)
     rnd = random.Random(5)
     junk = [b'\x88\xa0', b'\x82\xa0', b'\xb1', b' ', b'abc', b'12', b'\x1bC\x83', b'\x1aW', b'\x1bB\x02',
-            b'\n', b'%', b'\xeb\xa0', b'   ', b'  12', b' 7']
+            b'\n', b'%', b'\xeb\xa0', b'   ', b'  12', b' 7', b' 13024 ', b'100 ']
     bad = tabs = 0
     out = 0x801f0000
     for t in range(n):
         s = b''.join(rnd.choice(keys) if rnd.random() < .5 else rnd.choice(junk) for _ in range(rnd.randint(0, 12)))
         cap = rnd.choice([namedict.CAP, 16, 40])
-        base = rnd.choice([0, 16 << 16 | 40, 8 << 16 | 300])
+        base = rnd.choice([0, 16 << 16 | 40, 8 << 16 | 300]) | (cap == namedict.CAP and rnd.random() < .5) << 31
         cpu.put(DATA, s + b'\0')
         v0, v1 = cpu.call(lab['expand'], DATA, out, cap, base)
         got, want = cpu.cstr(out), d.expand(s, cap, base)
@@ -164,6 +164,21 @@ def main():
     want = (pairs[two] + bytes([namedict.TAB, namedict.TAB_HI + (px >> 5), namedict.TAB_LO + (px & 31)]) + b'War'
             + bytes([namedict.TAB, namedict.TAB_HI + (px2 >> 5), namedict.TAB_LO + (px2 & 31)]) + b'85')
     print('names_fmt column: %r %s' % (bytes(cpu.drawn), 'OK' if bytes(cpu.drawn) == want else '!= %r' % want))
+    # numbers of one column end on the same px, however many digits (issue #5: list cells, full fields)
+    for fmt, cell, vals in ((b'%-7s', b'%6u', (0, 4500, 13024, 100000)), (b'%-5s', b'%4u', (7, 95, 110)),
+                            (b'%5u', None, (0, 9999, 10000)), (b'%3u', None, (98, 100)), (b'%7lu', None, (5, 1234567))):
+        ends = set()
+        for v in vals:
+            cpu.put(DATA, fmt + b'\0')
+            if cell:
+                cpu.put(DATA + 0x100, cell % v + b'\0')
+            cpu.put(DATA + 0x200, struct.pack('<I', DATA + 0x100 if cell else v))
+            cpu.put(GP + 4, struct.pack('<6h', 12, 3, 2, 0, 36, 20))
+            cpu.call(lab['names_fmt'], STUB, DATA, DATA + 0x200)
+            o = bytes(cpu.drawn).rstrip(b' ')
+            ends.add((o[1] - namedict.TAB_HI) * 32 + o[2] - namedict.TAB_LO + len(o[3:]) * namedict.DIGIT_ADV
+                     if o[0] == namedict.TAB else o)
+        print('number column %r: ends %r %s' % (fmt, ends, 'OK' if len(ends) == 1 and isinstance(min(ends, key=str), int) else 'BAD'))
     # print_string(ctx, str, limit): limit grows with the names
     for limit in (4, 100):
         s = a + b' & ' + b

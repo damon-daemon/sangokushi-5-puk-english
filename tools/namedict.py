@@ -10,12 +10,14 @@ Japanese; the text is expanded right before it is drawn or measured:
       'W') are copied as they are, so an argument byte is never taken for a lead byte.
   Columns: padded formats (%-8s, %8s, %5d, ...) line up at 8 px a source byte. A name hit followed
       by >= 2 spaces and more text on the line, spaces before digits (>= 2, or 1 at the line start before a lone
-      number, or 1 on a line that has a tab already), or >= 2 spaces before more text on a line with a tab; no ESC on the line (one space is prose) -> the spaces become TAB 0x1F,
+      number (spaces may follow it: list cells are "%-7s" of "%6u"), or 1 on a line that has a tab already), or >= 2 spaces before more text on a line with a tab; no ESC on the line (one space is prose) -> the spaces become TAB 0x1F,
       0x30 + (px >> 5), 0x40 + (px & 31) (never '%', a space or a lead byte: the text is a format
       again); digits after it are right-aligned on their Japanese end column; px = column
       base + 8 x (source bytes since the line start), base = a3 & 0xFFFF on the first line (where the
       text starts, startx), a3 >> 16 on later lines (window left); measure passes 0. vwf_cell,
       wrap_fmt and measure draw/count a tab as x = max(x + space, px).
+      A number that fills its padded field (%5u = 10000: no space left) is a lone number too: names_fmt
+      sets bit 31 of a3 when the format starts with % + width + u/d/l or %- (list cells).
       Right-aligned names (%8s: >= 2 spaces, then a name hit): the tab puts the English so that it
       ends on the name's Japanese end column (vwf widths), but never left of the first space.
   formatter path (wprintf 0x80019744, printf_at 0x800c41d0, vwf.FORMAT_CALLS): names_fmt formats
@@ -70,6 +72,7 @@ class Dict:
 
     def expand(self, s, cap=CAP, base=0):
         """Model of the MIPS expand (s without its NUL; base = expand's a3)."""
+        padded, base = base >> 31 & 1, base & 0x7FFFFFFF
         out, i = bytearray(), 0
         lim = cap - 1
         start, later, esc, tabbed = 0, False, False, False
@@ -92,6 +95,8 @@ class Dict:
             """digits from s[j] to the end of the text or line (a list cell number)"""
             while j < len(s) and 0x30 <= s[j] <= 0x39:
                 j += 1
+            while j < len(s) and s[j] == 0x20:
+                j += 1
             return j == len(s) or s[j] == 0x0A
 
         def rtab(i, j):
@@ -108,6 +113,8 @@ class Dict:
             tabbed = True
             return True
 
+        if padded and s and 0x30 <= s[0] <= 0x39 and lone(0):
+            tab(0)
         while i < len(s) and len(out) < lim:
             c = s[i]
             if c in (0x1A, 0x1B):
@@ -271,7 +278,17 @@ def expand_lines(state, widths):
         ('addu', 's2', 'a1', 'a2'),
         ('addiu', 's2', 's2', -1),
         ('addu', 's3', 'a0', 'zero'),
+        ('bgez', 'a3', 'exp'),
         ('addu', 's4', 'zero', 'zero'),
+        ('sll', 'a3', 'a3', 1),               # padded number format: digits with no space before them
+        ('srl', 'a3', 'a3', 1),
+        ('sw', 'a3', 44, 'sp'),
+        ('lbu', 't0', 0, 's0'),
+        ('addu', 't1', 's0', 'zero'),
+        ('addiu', 't2', 't0', -0x30),
+        ('sltiu', 't2', 't2', 10),
+        ('bnez', 't2', 'lsd'),
+        ('addu', 't5', 's0', 'zero'),
         'exp:',
         ('lbu', 't0', 0, 's0'),
         ('sltu', 'at', 's1', 's2'),
@@ -327,6 +344,14 @@ def expand_lines(state, widths):
         ('sltiu', 't6', 't6', 10),
         ('bnez', 't6', 'lsd'),
         ('addiu', 't5', 't5', 1),
+        'lsp:',                               # spaces after the number ("%-7s" cells)
+        ('addiu', 't6', 'zero', 0x20),
+        ('bne', 't3', 't6', 'lse'),
+        ('nop',),
+        ('lbu', 't3', 0, 't5'),
+        ('b', 'lsp'),
+        ('addiu', 't5', 't5', 1),
+        'lse:',
         ('beqz', 't3', 'temit'),
         ('addiu', 't6', 't3', -0x0A),
         ('beqz', 't6', 'temit'),
@@ -603,9 +628,32 @@ def code_lines(idx, blob, ptr, buf_f, buf_x, buf_p, buf_m, wrap, meas, state, wi
         ('nop',),
 
         'names_fmt:',                         # in place of jal FORMAT (a0 callback, a1 format, a2 args)
-        ('addiu', 'sp', 'sp', -24),
+        ('addiu', 'sp', 'sp', -32),
         ('sw', 'ra', 16, 'sp'),
         ('sw', 'a0', 20, 'sp'),
+        ('lbu', 't0', 0, 'a1'),               # "%5u..." / "%3d" / "%7lu" / "%-7s": flag for expand
+        ('addiu', 't1', 'zero', 0x25),
+        ('bne', 't0', 't1', 'nfpad'),
+        ('addu', 't2', 'zero', 'zero'),
+        ('lbu', 't0', 1, 'a1'),
+        ('addiu', 't1', 'zero', 0x2D),        # "%-7s": list cell
+        ('beq', 't0', 't1', 'nfset'),
+        ('addiu', 't0', 't0', -0x31),
+        ('sltiu', 't0', 't0', 9),
+        ('beqz', 't0', 'nfpad'),
+        ('nop',),
+        ('lbu', 't0', 2, 'a1'),
+        ('addiu', 't1', 'zero', 0x75),        # u
+        ('beq', 't0', 't1', 'nfset'),
+        ('addiu', 't1', 'zero', 0x64),        # d
+        ('beq', 't0', 't1', 'nfset'),
+        ('addiu', 't1', 'zero', 0x6C),        # l
+        ('bne', 't0', 't1', 'nfpad'),
+        ('nop',),
+        'nfset:',
+        ('lui', 't2', 0x8000),
+        'nfpad:',
+        ('sw', 't2', 24, 'sp'),
         ('lui', 't0', hi(ptr)),
         ('lui', 't1', hi(buf_f)),
         ('addiu', 't1', 't1', lo(buf_f)),
@@ -623,7 +671,9 @@ def code_lines(idx, blob, ptr, buf_f, buf_x, buf_p, buf_m, wrap, meas, state, wi
         ('sh', 't2', lo(state + vwf.S_JW), 't3'),
         ('jal', 'startx'),                    # t0-t6, a3 only
         ('nop',),
+        ('lw', 't0', 24, 'sp'),
         ('lui', 'a1', hi(buf_x)),
+        ('or', 'a3', 'a3', 't0'),
         ('addiu', 'a1', 'a1', lo(buf_x)),
         ('jal', 'expand'),
         ('addiu', 'a2', 'zero', CAP),
@@ -632,7 +682,7 @@ def code_lines(idx, blob, ptr, buf_f, buf_x, buf_p, buf_m, wrap, meas, state, wi
         ('lui', 'a1', hi(buf_x)),
         ('addiu', 'a1', 'a1', lo(buf_x)),
         ('j', wrap),
-        ('addiu', 'sp', 'sp', 24),
+        ('addiu', 'sp', 'sp', 32),
 
         'ps_hook:',                           # print_string, before its loop: s1 = string, a2 = limit
         ('addiu', 'sp', 'sp', -24),
